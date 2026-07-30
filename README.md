@@ -1,5 +1,10 @@
 # flutter_tray
 
+[![GitHub Repo stars](https://img.shields.io/github/stars/ericyn/flutter-tray)](https://github.com/ericyn/flutter-tray)
+[![Pub Version](https://img.shields.io/pub/v/flutter_tray)](https://pub.dev/packages/flutter_tray)
+![Pub Likes](https://img.shields.io/pub/likes/flutter_tray)
+![Pub Points](https://img.shields.io/pub/points/flutter_tray)
+
 **Flutter Tray** is an opinionated bottom-sheet flow for Flutter. Give it a
 widget. When that widget changes, the tray changes with it—content, height,
 action, and all.
@@ -213,5 +218,6 @@ by those ideas.
 
 ## License
 
-A license has not been selected yet. Add one before publishing the first
-pub.dev release.
+© 2026 Eric Noel
+
+Licensed under MIT
