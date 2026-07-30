@@ -1,3 +1,7 @@
+## 0.0.2
+
+- Increase the default floating tray border radius from 32 to 52.
+
 ## 0.0.1
 
 - Introduce Flutter Tray with content-sized, keyed page transitions.

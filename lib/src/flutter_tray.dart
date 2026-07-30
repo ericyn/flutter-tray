@@ -35,7 +35,7 @@ abstract final class FlutterTrayDefaults {
 
   /// Default fully rounded shape used by a floating sheet.
   static const floatingShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(32)),
+    borderRadius: BorderRadius.all(Radius.circular(52)),
   );
 
   /// Default vertical position of the handle inside a floating surface.

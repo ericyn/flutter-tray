@@ -262,7 +262,12 @@ void main() {
       surfaceRect.bottom,
       800 - FlutterTrayDefaults.floatingMargin.bottom,
     );
-    expect(material.shape, FlutterTrayDefaults.floatingShape);
+    expect(
+      material.shape,
+      const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(52)),
+      ),
+    );
     expect(
       find.byKey(FlutterTrayKeys.floatingDragHandle),
       findsOneWidget,
