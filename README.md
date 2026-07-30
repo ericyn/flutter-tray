@@ -19,14 +19,6 @@ pile of modal pages.
 flutter pub add flutter_tray
 ```
 
-Until the first pub.dev release:
-
-```yaml
-dependencies:
-  flutter_tray:
-    git: https://github.com/ericyn/flutter-tray.git
-```
-
 ## Usage
 
 ```dart
