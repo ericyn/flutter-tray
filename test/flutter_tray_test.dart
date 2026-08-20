@@ -215,10 +215,15 @@ void main() {
 
     expect(find.text('Modal content'), findsOneWidget);
     expect(find.byType(FlutterTray), findsOneWidget);
-    expect(find.byType(BackdropFilter), findsOneWidget);
+    expect(find.byType(BackdropFilter), findsNothing);
+    expect(find.byKey(FlutterTrayKeys.standardDragHandle), findsOneWidget);
+
+    final bottomSheetTop = tester.getTopLeft(find.byType(BottomSheet)).dy;
+    final trayTop = tester.getTopLeft(find.byType(FlutterTray)).dy;
+    expect(trayTop, bottomSheetTop);
   });
 
-  testWidgets('modal helper can disable the full-screen barrier blur', (
+  testWidgets('modal helper can opt into a full-screen barrier blur', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -228,7 +233,7 @@ void main() {
             body: TextButton(
               onPressed: () => showFlutterTray<void>(
                 context: context,
-                barrierBlurSigma: 0,
+                barrierBlurSigma: 14,
                 builder: (_) => const SizedBox(height: 160),
               ),
               child: const Text('Open'),
@@ -241,7 +246,7 @@ void main() {
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(BackdropFilter), findsNothing);
+    expect(find.byType(BackdropFilter), findsOneWidget);
   });
 
   testWidgets('floating presentation is fully rounded and inset', (

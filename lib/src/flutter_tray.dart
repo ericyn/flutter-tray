@@ -29,7 +29,13 @@ enum FlutterTrayPresentation {
 /// Reusable defaults for [FlutterTrayPresentation.floating].
 abstract final class FlutterTrayDefaults {
   /// Blur applied to the route behind a modal tray.
-  static const barrierBlurSigma = 14.0;
+  static const barrierBlurSigma = 0.0;
+
+  /// Default vertical position of the handle inside a standard surface.
+  static const standardDragHandleTopInset = 8.0;
+
+  /// Default standard drag-handle size.
+  static const standardDragHandleSize = Size(36, 5);
 
   /// Space between a floating sheet and the unobscured viewport edges.
   static const floatingMargin = EdgeInsets.all(12);
@@ -51,6 +57,11 @@ abstract final class FlutterTrayDefaults {
 
 /// Stable keys exposed for integration and widget tests.
 abstract final class FlutterTrayKeys {
+  /// Default handle overlaid inside a standard sheet surface.
+  static const standardDragHandle = ValueKey<String>(
+    'animated-content-sheet-standard-drag-handle',
+  );
+
   /// Padding that applies floating margins and follows keyboard insets.
   static const floatingRoutePadding = ValueKey<String>(
     'animated-content-sheet-floating-route-padding',
@@ -842,11 +853,12 @@ class _FlutterTrayState extends State<FlutterTray> {
 /// Shows a [FlutterTray] using Flutter's modal bottom-sheet route.
 ///
 /// With [FlutterTrayPresentation.standard], Flutter's route owns the
-/// Material surface and drag handle. With
+/// Material surface while the package overlays its drag handle without
+/// reserving space above the child. With
 /// [FlutterTrayPresentation.floating], the package insets a fully
 /// rounded surface and keeps it above the keyboard. In both modes, the child
-/// sheet owns content and height transitions. The modal barrier blurs the full
-/// route behind the tray; set [barrierBlurSigma] to zero to disable the blur.
+/// sheet owns content and height transitions. Set [barrierBlurSigma] above zero
+/// to opt into blurring the route behind the tray.
 Future<T?> showFlutterTray<T>({
   required BuildContext context,
   WidgetBuilder? builder,
@@ -953,7 +965,7 @@ Future<T?> showFlutterTray<T>({
       isDismissible: isDismissible && dismissPolicy.barrierDismissible,
       enableDrag:
           detents == null && enableDrag && dismissPolicy.swipeDismissible,
-      showDragHandle: !isFloating && showDragHandle,
+      showDragHandle: false,
       elevation: isFloating ? 0 : elevation,
       clipBehavior: isFloating ? Clip.none : clipBehavior,
       backgroundColor: isFloating ? Colors.transparent : backgroundColor,
@@ -1131,7 +1143,9 @@ class _FlutterTrayRouteBodyState extends State<_FlutterTrayRouteBody> {
       bottomActionBuilder: widget.bottomActionBuilder,
       bottomActionWrapperBuilder: widget.bottomActionWrapperBuilder,
       bottomActionVisibility: widget.bottomActionVisibility,
-      surfaceBuilder: isFloating ? _buildFloatingSurface : (_, child) => child,
+      surfaceBuilder: isFloating
+          ? _buildFloatingSurface
+          : _buildStandardSurface,
       backgroundColor: widget.backgroundColor,
       shape: widget.shape ?? FlutterTrayDefaults.floatingShape,
       clipBehavior: widget.clipBehavior,
@@ -1142,6 +1156,22 @@ class _FlutterTrayRouteBodyState extends State<_FlutterTrayRouteBody> {
         behavior: widget.keyboardDismissBehavior,
         child: Builder(builder: widget.builder),
       ),
+    );
+  }
+
+  Widget _buildStandardSurface(BuildContext context, Widget child) {
+    return Stack(
+      alignment: Alignment.topCenter,
+      children: [
+        child,
+        if (widget.showDragHandle)
+          const Positioned(
+            top: FlutterTrayDefaults.standardDragHandleTopInset,
+            child: IgnorePointer(
+              child: ExcludeSemantics(child: _DefaultStandardDragHandle()),
+            ),
+          ),
+      ],
     );
   }
 
@@ -1551,6 +1581,26 @@ class _DefaultFloatingDragHandle extends StatelessWidget {
           color: Theme.of(
             context,
           ).colorScheme.onSurface.withValues(alpha: 0.18),
+          borderRadius: BorderRadius.circular(999),
+        ),
+      ),
+    );
+  }
+}
+
+class _DefaultStandardDragHandle extends StatelessWidget {
+  const _DefaultStandardDragHandle();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.fromSize(
+      key: FlutterTrayKeys.standardDragHandle,
+      size: FlutterTrayDefaults.standardDragHandleSize,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color:
+              Theme.of(context).bottomSheetTheme.dragHandleColor ??
+              Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.18),
           borderRadius: BorderRadius.circular(999),
         ),
       ),

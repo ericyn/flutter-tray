@@ -1,6 +1,6 @@
 name: flutter_tray
 description: An opinionated Flutter tray with fluid, content-sized page transitions.
-version: 0.0.3
+version: 0.0.4
 repository: https://github.com/ericyn/flutter-tray
 issue_tracker: https://github.com/ericyn/flutter-tray/issues
 

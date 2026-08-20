@@ -1,3 +1,10 @@
+## 0.0.4
+
+- Overlay the standard drag handle so sheet content can paint continuously to
+  the rounded top edge, matching pre-package sheet layouts.
+- Restore the dim-only modal barrier by default; background blur remains
+  available through `barrierBlurSigma` as an opt-in.
+
 ## 0.0.3
 
 - Blur the full modal barrier behind trays, including system inset areas.
