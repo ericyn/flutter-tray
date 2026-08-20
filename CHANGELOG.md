@@ -1,3 +1,8 @@
+## 0.0.3
+
+- Blur the full modal barrier behind trays, including system inset areas.
+- Add `barrierBlurSigma` to customize or disable the backdrop blur.
+
 ## 0.0.2
 
 - Increase the default floating tray border radius from 32 to 52.

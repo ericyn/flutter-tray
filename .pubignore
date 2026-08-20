@@ -1,0 +1,11 @@
+.dart_tool/
+.git/
+.github/
+.idea/
+.vscode/
+build/
+coverage/
+doc/
+package-lock.json
+package.json
+pubspec.lock

@@ -215,6 +215,33 @@ void main() {
 
     expect(find.text('Modal content'), findsOneWidget);
     expect(find.byType(FlutterTray), findsOneWidget);
+    expect(find.byType(BackdropFilter), findsOneWidget);
+  });
+
+  testWidgets('modal helper can disable the full-screen barrier blur', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => showFlutterTray<void>(
+                context: context,
+                barrierBlurSigma: 0,
+                builder: (_) => const SizedBox(height: 160),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BackdropFilter), findsNothing);
   });
 
   testWidgets('floating presentation is fully rounded and inset', (

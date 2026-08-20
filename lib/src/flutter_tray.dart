@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -27,6 +28,9 @@ enum FlutterTrayPresentation {
 
 /// Reusable defaults for [FlutterTrayPresentation.floating].
 abstract final class FlutterTrayDefaults {
+  /// Blur applied to the route behind a modal tray.
+  static const barrierBlurSigma = 14.0;
+
   /// Space between a floating sheet and the unobscured viewport edges.
   static const floatingMargin = EdgeInsets.all(12);
 
@@ -841,7 +845,8 @@ class _FlutterTrayState extends State<FlutterTray> {
 /// Material surface and drag handle. With
 /// [FlutterTrayPresentation.floating], the package insets a fully
 /// rounded surface and keeps it above the keyboard. In both modes, the child
-/// sheet owns content and height transitions.
+/// sheet owns content and height transitions. The modal barrier blurs the full
+/// route behind the tray; set [barrierBlurSigma] to zero to disable the blur.
 Future<T?> showFlutterTray<T>({
   required BuildContext context,
   WidgetBuilder? builder,
@@ -873,6 +878,7 @@ Future<T?> showFlutterTray<T>({
       FlutterTrayDefaults.floatingKeyboardMargin,
   Color? backgroundColor,
   Color? barrierColor,
+  double barrierBlurSigma = FlutterTrayDefaults.barrierBlurSigma,
   ShapeBorder? shape,
   Clip clipBehavior = Clip.antiAlias,
   double elevation = 0,
@@ -887,6 +893,7 @@ Future<T?> showFlutterTray<T>({
     floatingDragHandleTopInset >= 0,
     'floatingDragHandleTopInset must not be negative',
   );
+  assert(barrierBlurSigma >= 0, 'barrierBlurSigma must not be negative');
   assert(
     page == null ||
         (primaryActionBuilder == null && bottomActionBuilder == null),
@@ -923,55 +930,104 @@ Future<T?> showFlutterTray<T>({
       ? shape ?? FlutterTrayDefaults.floatingShape
       : shape;
 
-  return showModalBottomSheet<T>(
-    context: context,
-    useRootNavigator: useRootNavigator,
-    useSafeArea: useSafeArea,
-    isScrollControlled: isScrollControlled,
-    isDismissible: isDismissible && dismissPolicy.barrierDismissible,
-    enableDrag: detents == null && enableDrag && dismissPolicy.swipeDismissible,
-    showDragHandle: !isFloating && showDragHandle,
-    elevation: isFloating ? 0 : elevation,
-    clipBehavior: isFloating ? Clip.none : clipBehavior,
-    backgroundColor: isFloating ? Colors.transparent : backgroundColor,
-    barrierColor:
-        barrierColor ??
-        (isFloating ? Colors.black.withValues(alpha: 0.32) : null),
-    shape: isFloating ? null : resolvedShape,
-    constraints: constraints,
-    sheetAnimationStyle: resolvedAnimationStyle,
-    builder: (routeContext) {
-      final routeBody = _FlutterTrayRouteBody(
-        builder: resolvedBuilder,
-        controller: controller,
-        primaryActionBuilder: resolvedPrimaryActionBuilder,
-        bottomActionBuilder: resolvedBottomActionBuilder,
-        bottomActionWrapperBuilder: bottomActionWrapperBuilder,
-        bottomActionVisibility: resolvedActionVisibility,
-        motion: resolvedMotion,
-        presentation: presentation,
-        keyboardDismissBehavior: keyboardDismissBehavior,
-        detents: detents,
-        useBottomSafeArea: useBottomSafeArea ?? !isFloating,
-        showDragHandle: showDragHandle,
-        floatingDragHandleBuilder: floatingDragHandleBuilder,
-        floatingDragHandleTopInset: floatingDragHandleTopInset,
-        floatingMargin: floatingMargin,
-        floatingKeyboardMargin: floatingKeyboardMargin,
-        backgroundColor: backgroundColor,
-        shape: resolvedShape,
-        clipBehavior: clipBehavior,
-        elevation: elevation,
-      );
-      final onDismissAttempt = dismissPolicy.onDismissAttempt;
-      return onDismissAttempt == null
-          ? routeBody
-          : _FlutterTrayDismissScope<T>(
-              onDismissAttempt: onDismissAttempt,
-              child: routeBody,
-            );
-    },
+  final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
+  final localizations = MaterialLocalizations.of(context);
+  return navigator.push(
+    _FlutterTrayModalBottomSheetRoute<T>(
+      barrierFilter: barrierBlurSigma == 0
+          ? null
+          : ui.ImageFilter.blur(
+              sigmaX: barrierBlurSigma,
+              sigmaY: barrierBlurSigma,
+            ),
+      capturedThemes: InheritedTheme.capture(
+        from: context,
+        to: navigator.context,
+      ),
+      barrierLabel: localizations.scrimLabel,
+      barrierOnTapHint: localizations.scrimOnTapHint(
+        localizations.bottomSheetLabel,
+      ),
+      useSafeArea: useSafeArea,
+      isScrollControlled: isScrollControlled,
+      isDismissible: isDismissible && dismissPolicy.barrierDismissible,
+      enableDrag:
+          detents == null && enableDrag && dismissPolicy.swipeDismissible,
+      showDragHandle: !isFloating && showDragHandle,
+      elevation: isFloating ? 0 : elevation,
+      clipBehavior: isFloating ? Clip.none : clipBehavior,
+      backgroundColor: isFloating ? Colors.transparent : backgroundColor,
+      modalBarrierColor:
+          barrierColor ??
+          (isFloating
+              ? Colors.black.withValues(alpha: 0.32)
+              : Theme.of(context).bottomSheetTheme.modalBarrierColor),
+      shape: isFloating ? null : resolvedShape,
+      constraints: constraints,
+      sheetAnimationStyle: resolvedAnimationStyle,
+      builder: (routeContext) {
+        final routeBody = _FlutterTrayRouteBody(
+          builder: resolvedBuilder,
+          controller: controller,
+          primaryActionBuilder: resolvedPrimaryActionBuilder,
+          bottomActionBuilder: resolvedBottomActionBuilder,
+          bottomActionWrapperBuilder: bottomActionWrapperBuilder,
+          bottomActionVisibility: resolvedActionVisibility,
+          motion: resolvedMotion,
+          presentation: presentation,
+          keyboardDismissBehavior: keyboardDismissBehavior,
+          detents: detents,
+          useBottomSafeArea: useBottomSafeArea ?? !isFloating,
+          showDragHandle: showDragHandle,
+          floatingDragHandleBuilder: floatingDragHandleBuilder,
+          floatingDragHandleTopInset: floatingDragHandleTopInset,
+          floatingMargin: floatingMargin,
+          floatingKeyboardMargin: floatingKeyboardMargin,
+          backgroundColor: backgroundColor,
+          shape: resolvedShape,
+          clipBehavior: clipBehavior,
+          elevation: elevation,
+        );
+        final onDismissAttempt = dismissPolicy.onDismissAttempt;
+        return onDismissAttempt == null
+            ? routeBody
+            : _FlutterTrayDismissScope<T>(
+                onDismissAttempt: onDismissAttempt,
+                child: routeBody,
+              );
+      },
+    ),
   );
+}
+
+class _FlutterTrayModalBottomSheetRoute<T> extends ModalBottomSheetRoute<T> {
+  _FlutterTrayModalBottomSheetRoute({
+    required this.barrierFilter,
+    required super.builder,
+    required super.isScrollControlled,
+    super.capturedThemes,
+    super.barrierLabel,
+    super.barrierOnTapHint,
+    super.backgroundColor,
+    super.elevation,
+    super.shape,
+    super.clipBehavior,
+    super.constraints,
+    super.modalBarrierColor,
+    super.isDismissible,
+    super.enableDrag,
+    super.showDragHandle,
+    super.settings,
+    super.requestFocus,
+    super.anchorPoint,
+    super.useSafeArea,
+    super.sheetAnimationStyle,
+  });
+
+  final ui.ImageFilter? barrierFilter;
+
+  @override
+  ui.ImageFilter? get filter => barrierFilter;
 }
 
 class _FlutterTrayRouteBody extends StatefulWidget {
